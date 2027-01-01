@@ -79,19 +79,21 @@ object VideoExporter {
             muxer = MediaMuxer(outFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             val bufferInfo = MediaCodec.BufferInfo()
 
+            val encoder = codec
+            val mp4Muxer = muxer
+
             fun drainEncoder(endOfStream: Boolean) {
                 if (endOfStream) {
-                    codec?.signalEndOfInputStream()
+                    encoder.signalEndOfInputStream()
                 }
                 while (true) {
-                    val encoder = codec ?: break
                     val outputIndex = encoder.dequeueOutputBuffer(bufferInfo, TIMEOUT_US)
                     if (outputIndex == MediaCodec.INFO_TRY_AGAIN_LATER) {
                         if (!endOfStream) break
                     } else if (outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                         if (!muxerStarted) {
-                            trackIndex = muxer!!.addTrack(encoder.outputFormat)
-                            muxer!!.start()
+                            trackIndex = mp4Muxer.addTrack(encoder.outputFormat)
+                            mp4Muxer.start()
                             muxerStarted = true
                         }
                     } else if (outputIndex >= 0) {
@@ -100,7 +102,7 @@ object VideoExporter {
                             if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
                                 encodedData.position(bufferInfo.offset)
                                 encodedData.limit(bufferInfo.offset + bufferInfo.size)
-                                muxer!!.writeSampleData(trackIndex, encodedData, bufferInfo)
+                                mp4Muxer.writeSampleData(trackIndex, encodedData, bufferInfo)
                             }
                         }
                         encoder.releaseOutputBuffer(outputIndex, false)
