@@ -50,15 +50,18 @@ jobs:
           set -o pipefail
           if [ ! -d "$SDK_DIR/platforms/android-37.0" ] || [ ! -d "$SDK_DIR/build-tools/37.0.0" ]; then
             "$SDKMANAGER" --install "platform-tools" "build-tools;37.0.0" "platforms;android-37.0" || \
+              "$SDKMANAGER" --channel=1 --install "platform-tools" "build-tools;37.0.0" "platforms;android-37.0" || \
               "$SDKMANAGER" --install "platform-tools" "build-tools;36.0.0" "platforms;android-37" || \
               {
                 echo "Available API 37 packages:"
-                "$SDKMANAGER" --list 2>/dev/null | grep -iE "android-37|build-tools;37" || true
+                "$SDKMANAGER" --list --include_obsolete 2>/dev/null | grep -iE "android-37|build-tools;37" || true
                 echo "::warning title=Android 37 SDK::sdkmanager could not install platforms;android-37.0 automatically; Gradle will try to resolve it."
               }
           else
             echo "Android 37 platform and build-tools already installed."
           fi
+          echo "Installed platforms:" && ls -la "$SDK_DIR/platforms" || true
+          echo "Installed build-tools:" && ls -la "$SDK_DIR/build-tools" || true
 
       - name: Prepare debug keystore
         run: |
@@ -88,19 +91,37 @@ jobs:
             --no-daemon \
             --no-configuration-cache \
             --stacktrace \
-            -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" \
+            -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" \
             -Dorg.gradle.workers.max=2 \
             2>&1 | tee build.log
           EXIT_CODE=${PIPESTATUS[0]}
           set -e
           if [ "$EXIT_CODE" -ne 0 ]; then
-            SUMMARY="$(grep -E -m 10 '(^FAILURE:|^\* What went wrong:|Execution failed|Could not |A problem occurred|^> |^e: |Exception:|OutOfMemoryError|No such file|not found|license)' build.log | tr '\r\n' ' ' | sed 's/%/%25/g; s/  */ /g' | cut -c1-900 || true)"
+            LAST_TASK="$(grep -E 'FAILED$' build.log | tail -n 1 | tr '\r\n' ' ' | sed 's/%/%25/g; s/  */ /g' || true)"
+            FAILURE_BLOCK="$(awk '/^FAILURE: Build failed/{flag=1} /^\* Try:/{flag=0} flag{print}' build.log | tr '\r\n' ' ' | sed 's/%/%25/g; s/  */ /g' | cut -c1-1200 || true)"
+            KOTLIN_ERRS="$(grep -E -m 6 '^e: ' build.log | tr '\r\n' ' ' | sed 's/%/%25/g; s/  */ /g' | cut -c1-700 || true)"
+            CAUSED_BY="$(grep -E -m 3 '^Caused by:' build.log | tr '\r\n' ' ' | sed 's/%/%25/g; s/  */ /g' | cut -c1-600 || true)"
+            SUMMARY="${FAILURE_BLOCK} ${KOTLIN_ERRS} ${CAUSED_BY}"
+            SUMMARY="$(echo "$SUMMARY" | sed 's/  */ /g; s/^ *//; s/ *$//')"
             if [ -z "$SUMMARY" ]; then
-              SUMMARY="$(tail -n 15 build.log | tr '\r\n' ' ' | sed 's/%/%25/g; s/  */ /g' | cut -c1-900 || true)"
+              SUMMARY="$(tail -n 25 build.log | tr '\r\n' ' ' | sed 's/%/%25/g; s/  */ /g' | cut -c1-1200 || true)"
             fi
-            echo "::error title=Gradle Build Error (code $EXIT_CODE)::$SUMMARY"
+            TITLE="Gradle Error"
+            if [ -n "$LAST_TASK" ]; then
+              TITLE="Failed: $LAST_TASK"
+            fi
+            echo "::error title=${TITLE}::${SUMMARY}"
             exit "$EXIT_CODE"
           fi
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: KinoFlow-build-log
+          path: build.log
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Prepare APK filename
         run: |
