@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">KinoFlow</string>
+    <string name="studio_tagline">Histórias que ganham vida em 60 fps</string>
+    <string name="nav_studio">Estúdio</string>
+    <string name="nav_library">Biblioteca</string>
+    <string name="sign_in_google">Entrar com Google</string>
+    <string name="auth_subtitle">Crie animações 2D ultra-fluidas com IA para YouTube e Shorts e salve seus projetos na nuvem.</string>
+    <string name="create_with_ai">Gerar animação com IA</string>
+    <string name="export_mp4">Exportar MP4</string>
+    <string name="share_video">Compartilhar vídeo</string>
+    <string name="story_prompt_hint">Ex: Um faroleiro solitário acende a luz em uma tempestade enquanto baleias luminosas atravessam o céu...</string>
+    <string name="refine_scene_hint">Ex: Deixe mais dramático com chuva, zoom rápido e um portal brilhante...</string>
+    <string name="empty_library_title">Seu estúdio está vazio</string>
+    <string name="empty_library_body">Escreva sua primeira história no Estúdio ou duplique um modelo animado para começar.</string>
+    <string name="delete_project_confirm">Excluir animação?</string>
+    <string name="sign_out">Sair</string>
+</resources>

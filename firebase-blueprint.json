@@ -1,0 +1,58 @@
+{
+  "entities": {
+    "AnimationProject": {
+      "title": "AnimationProject",
+      "description": "A user-owned 2D story animation project containing scene blueprints, camera moves, actors, narration, and styling.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the project owner."
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the animation project."
+        },
+        "storyPrompt": {
+          "type": "string",
+          "description": "Original story text or prompt provided by the creator."
+        },
+        "aspectRatio": {
+          "type": "string",
+          "enum": ["16:9", "9:16"],
+          "description": "Target YouTube aspect ratio (16:9 widescreen or 9:16 Shorts)."
+        },
+        "visualStyle": {
+          "type": "string",
+          "enum": ["CINEMA_FLAT", "NEON_CYBER", "SUNSET_WATERCOLOR", "SPACE_EPIC"],
+          "description": "Visual theme preset for rendering."
+        },
+        "fps": {
+          "type": "integer",
+          "description": "Target export framerate (24 to 60)."
+        },
+        "scenes": {
+          "type": "array",
+          "description": "Ordered list of animated scene maps (1 to 12 scenes)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "title", "storyPrompt", "aspectRatio", "visualStyle", "fps", "scenes", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/AnimationProject" },
+      "description": "User-isolated library of KinoFlow animation projects."
+    }
+  }
+}
